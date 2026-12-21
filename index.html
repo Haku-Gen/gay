@@ -160,9 +160,17 @@
     padding: 0 16px;
     display: flex;
     align-items: center;
+    justify-content: space-between;
     font-size: 16px;
     color: #222222;
     cursor: pointer;
+  }
+
+  .type-arrow {
+    color: #999999;
+    font-size: 15px;
+    transform: rotate(90deg);
+    transition: transform 0.2s;
   }
 
   .textarea-wrap {
@@ -277,6 +285,7 @@
     cursor: pointer;
   }
 
+  /* 用 label 绑定 input，确保所有手机浏览器都能正常调起相册/文件 */
   .add-thumb-btn {
     width: 102px;
     height: 102px;
@@ -287,6 +296,17 @@
     justify-content: center;
     cursor: pointer;
     flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .file-input-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+    left: -9999px;
   }
 
   .contact-input {
@@ -365,6 +385,94 @@
     text-decoration: none;
   }
 
+  /* ================= 问题类型底部选择器弹窗 ================= */
+  .sheet-mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 800;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+
+  .sheet-mask.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .sheet-panel {
+    width: 100%;
+    max-width: 430px;
+    background: #ffffff;
+    border-radius: 18px 18px 0 0;
+    padding: 16px 0 24px;
+    transform: translateY(100%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .sheet-mask.show .sheet-panel {
+    transform: translateY(0);
+  }
+
+  .sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px 12px;
+    border-bottom: 1px solid #f0f0f2;
+  }
+
+  .sheet-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #111;
+  }
+
+  .sheet-close {
+    font-size: 14px;
+    color: #888;
+    padding: 4px;
+    cursor: pointer;
+  }
+
+  .sheet-list {
+    max-height: 320px;
+    overflow-y: auto;
+  }
+
+  .sheet-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px 20px;
+    font-size: 15.5px;
+    color: #222;
+    cursor: pointer;
+  }
+
+  .sheet-item:active {
+    background: #f5f5f7;
+  }
+
+  .sheet-item.selected {
+    color: #4b57e8;
+    font-weight: 600;
+  }
+
+  .sheet-check {
+    width: 18px;
+    height: 18px;
+    display: none;
+  }
+
+  .sheet-item.selected .sheet-check {
+    display: block;
+  }
+
   /* Toast 提示弹窗 */
   .toast-mask {
     position: fixed;
@@ -414,7 +522,6 @@
   <!-- ================= 页面1：禁止访问 ================= -->
   <div id="page-error" class="page active">
     <div class="error-content">
-      <!-- 圆弧居中不裁切 SVG -->
       <svg class="error-graphic" viewBox="0 0 120 80" fill="none">
         <path d="M 26 44 A 34 34 0 0 1 94 44"
               stroke="#d8d8d8"
@@ -447,12 +554,15 @@
       <div class="fb-title">填写问题描述</div>
     </div>
 
-    <!-- 问题类型 -->
+    <!-- 问题类型（可点击切换） -->
     <div class="section">
       <div class="section-label">
         问题类型 <span class="required-star">*</span>
       </div>
-      <div class="type-box" id="typeBox">网址屏蔽</div>
+      <div class="type-box" id="typeBox">
+        <span id="typeValue">网址屏蔽</span>
+        <span class="type-arrow">›</span>
+      </div>
     </div>
 
     <!-- 问题描述 -->
@@ -480,15 +590,17 @@
 
       <div class="upload-hint">请上传问题的截图，帮助我们更快找到问题</div>
 
-      <!-- 默认空列表，只有 + 按钮，需要自己真实上传 -->
+      <!-- 真实文件选择 input -->
+      <input type="file" id="fileInput" class="file-input-hidden" accept="image/*" multiple>
+
+      <!-- 缩略图列表与上传按钮 -->
       <div class="thumb-list" id="thumbList">
-        <div class="add-thumb-btn" id="addThumbBtn">
+        <label class="add-thumb-btn" id="addThumbLabel" for="fileInput">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round">
             <path d="M12 5v14M5 12h14"/>
           </svg>
-        </div>
+        </label>
       </div>
-      <input type="file" id="fileInput" accept="image/*" multiple style="display:none">
     </div>
 
     <!-- 联系方式 -->
@@ -522,6 +634,19 @@
   </div>
 </div>
 
+<!-- 问题类型选择底部弹窗 -->
+<div class="sheet-mask" id="typeSheetMask">
+  <div class="sheet-panel">
+    <div class="sheet-header">
+      <span class="sheet-title">选择问题类型</span>
+      <span class="sheet-close" id="typeSheetClose">取消</span>
+    </div>
+    <div class="sheet-list" id="typeSheetList">
+      <!-- JS 动态渲染 -->
+    </div>
+  </div>
+</div>
+
 <!-- 提示弹窗 -->
 <div class="toast-mask" id="toastMask">
   <div class="toast-box">
@@ -547,9 +672,63 @@
   const logCheckbox = document.getElementById('logCheckbox');
   const privacyCheckbox = document.getElementById('privacyCheckbox');
 
-  const addThumbBtn = document.getElementById('addThumbBtn');
   const fileInput = document.getElementById('fileInput');
   const thumbList = document.getElementById('thumbList');
+  const addThumbLabel = document.getElementById('addThumbLabel');
+
+  // 问题类型数据与选择器
+  const typeOptions = [
+    '网址屏蔽',
+    '误报拦截（正常网站被拦截）',
+    '网页无法打开',
+    '页面显示异常/排版错乱',
+    '视频或音频无法播放',
+    '下载文件失败',
+    '账号登录异常',
+    '广告拦截误杀',
+    '其他问题或功能建议'
+  ];
+  let currentType = '网址屏蔽';
+  const typeBox = document.getElementById('typeBox');
+  const typeValue = document.getElementById('typeValue');
+  const typeSheetMask = document.getElementById('typeSheetMask');
+  const typeSheetClose = document.getElementById('typeSheetClose');
+  const typeSheetList = document.getElementById('typeSheetList');
+
+  function renderTypeOptions() {
+    typeSheetList.innerHTML = '';
+    typeOptions.forEach((opt) => {
+      const item = document.createElement('div');
+      item.className = 'sheet-item' + (opt === currentType ? ' selected' : '');
+      item.innerHTML = `
+        <span>${opt}</span>
+        <svg class="sheet-check" viewBox="0 0 24 24" fill="none" stroke="#4b57e8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12.5l4.5 4.5L19 7.5"/>
+        </svg>
+      `;
+      item.addEventListener('click', () => {
+        currentType = opt;
+        typeValue.textContent = opt;
+        typeSheetMask.classList.remove('show');
+      });
+      typeSheetList.appendChild(item);
+    });
+  }
+
+  typeBox.addEventListener('click', () => {
+    renderTypeOptions();
+    typeSheetMask.classList.add('show');
+  });
+
+  typeSheetClose.addEventListener('click', () => {
+    typeSheetMask.classList.remove('show');
+  });
+
+  typeSheetMask.addEventListener('click', (e) => {
+    if (e.target === typeSheetMask) {
+      typeSheetMask.classList.remove('show');
+    }
+  });
 
   let uploadChecked = true;
   let logChecked = true;
@@ -601,12 +780,7 @@
   bindCheckbox(logCheckbox, () => logChecked, (v) => { logChecked = v; });
   bindCheckbox(privacyCheckbox, () => privacyChecked, (v) => { privacyChecked = v; });
 
-  // 点击 + 调起真实本地文件选择
-  addThumbBtn.addEventListener('click', () => {
-    fileInput.click();
-  });
-
-  // 处理上传的图片并生成缩略图
+  // 处理图片上传
   fileInput.addEventListener('change', (e) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
@@ -621,27 +795,35 @@
 
     files.slice(0, remaining).forEach((file) => {
       if (!file.type.startsWith('image/')) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const div = document.createElement('div');
-        div.className = 'thumb-item';
-        div.innerHTML = `
-          <div class="thumb-delete" title="删除">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round">
-              <path d="M6 6l12 12M18 6L6 18"/>
-            </svg>
-          </div>
-          <img src="${ev.target.result}" alt="上传截图">
-        `;
-        div.querySelector('.thumb-delete').addEventListener('click', () => {
-          div.remove();
-        });
-        thumbList.insertBefore(div, addThumbBtn);
-      };
-      reader.readAsDataURL(file);
+      const objectUrl = URL.createObjectURL(file);
+
+      const div = document.createElement('div');
+      div.className = 'thumb-item';
+      div.innerHTML = `
+        <div class="thumb-delete" title="删除">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </div>
+        <img src="${objectUrl}" alt="上传截图">
+      `;
+
+      div.querySelector('.thumb-delete').addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        URL.revokeObjectURL(objectUrl);
+        div.remove();
+        addThumbLabel.style.display = 'flex';
+      });
+
+      thumbList.insertBefore(div, addThumbLabel);
     });
 
-    // 清空 value 允许重复选同一张图
+    if (thumbList.querySelectorAll('.thumb-item').length >= 4) {
+      addThumbLabel.style.display = 'none';
+    }
+
+    // 清空 value 允许重复选择同一张图片
     fileInput.value = '';
   });
 
